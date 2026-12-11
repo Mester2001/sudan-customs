@@ -23,5 +23,11 @@ if [ "$FIRST_RUN" = "1" ]; then
   echo "=== FIRST RUN: admin login admin@customs.test / password: $ADMIN_PASSWORD ==="
 fi
 
+# كلمة مرور المدير يحددها مالك المشروع: الملف يحوي البصمة (bcrypt) فقط، لا كلمة المرور نفسها
+if [ -s docker/admin-password.hash ]; then
+  su -s /bin/sh www-data -c "php -r '\$db = new PDO(\"sqlite:/data/database.sqlite\"); \$db->prepare(\"UPDATE users SET password = ? WHERE email = ?\")->execute([trim(file_get_contents(\"docker/admin-password.hash\")), \"admin@customs.test\"]);'"
+  echo "=== admin password set from docker/admin-password.hash ==="
+fi
+
 su -s /bin/sh www-data -c 'php artisan config:cache && php artisan view:cache' || true
 exec "$@"
