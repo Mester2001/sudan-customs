@@ -57,6 +57,74 @@ class CustomsFlowTest extends TestCase
         $this->get('/hs-codes?page=2')->assertOk()->assertSee('9999.24');
     }
 
+    public function test_self_registration_creates_inactive_clerk_until_admin_activates(): void
+    {
+        $this->get('/register')->assertOk();
+        // محاولة رفع الصلاحية من النموذج يجب أن تُتجاهل
+        $this->post('/register', [
+            'name' => 'موظف جديد', 'email' => 'new@customs.test', 'role' => 'admin', 'is_active' => 1,
+            'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ])->assertRedirect('/login');
+
+        $u = User::where('email', 'new@customs.test')->first();
+        $this->assertSame('clerk', $u->role);
+        $this->assertFalse($u->is_active);
+
+        // لا يستطيع الدخول قبل التفعيل
+        $this->post('/login', ['email' => 'new@customs.test', 'password' => 'secret123'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // المدير يفعّله
+        $admin = User::factory()->create();
+        $this->actingAs($admin)->get('/users')->assertOk()->assertSee('new@customs.test');
+        $this->put("/users/{$u->id}", ['name' => $u->name, 'email' => $u->email, 'role' => 'clerk', 'is_active' => 1])
+            ->assertRedirect('/users');
+        $this->assertTrue($u->fresh()->is_active);
+        $this->post('/logout');
+
+        $this->post('/login', ['email' => 'new@customs.test', 'password' => 'secret123'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($u);
+    }
+
+    public function test_clerk_cannot_perform_admin_actions(): void
+    {
+        $this->seed();
+        $clerk = User::factory()->clerk()->create();
+        $this->actingAs($clerk);
+
+        $submitted = Declaration::where('status', 'submitted')->first();
+        $paid = Declaration::where('status', 'paid')->first();
+        $assessed = Declaration::where('status', 'assessed')->whereHas('invoice')->first();
+
+        $this->post("/declarations/{$submitted->id}/assess")->assertForbidden();
+        $this->post("/declarations/{$submitted->id}/reject", ['reason' => 'x'])->assertForbidden();
+        $this->post("/declarations/{$submitted->id}/return")->assertForbidden();
+        $this->post("/declarations/{$paid->id}/release")->assertForbidden();
+        $this->post("/invoices/{$assessed->invoice->id}/payments", ['amount' => 1, 'method' => 'cash'])->assertForbidden();
+        $this->get('/hs-codes/create')->assertForbidden();
+        $this->get('/users')->assertForbidden();
+        $this->assertSame('submitted', $submitted->fresh()->status);
+
+        // ما يستطيعه: إنشاء وتقديم البيانات والاطلاع
+        $this->get('/hs-codes')->assertOk()->assertDontSee('+ بند جديد');
+        $this->get("/declarations/{$submitted->id}")->assertOk()->assertDontSee('اعتماد التقدير وتثبيت الرسوم');
+        $this->get("/invoices/{$assessed->invoice->id}")->assertOk()->assertDontSee('تسجيل دفعة');
+        $this->get('/declarations/create')->assertOk();
+    }
+
+    public function test_deactivated_user_is_logged_out_and_admin_cannot_lock_self_out(): void
+    {
+        $clerk = User::factory()->clerk()->create();
+        $this->actingAs($clerk)->get('/')->assertOk();
+        $clerk->forceFill(['is_active' => false])->save();
+        $this->get('/')->assertRedirect('/login');
+        $this->assertGuest();
+
+        $admin = User::factory()->create();
+        $this->actingAs($admin)->put("/users/{$admin->id}", ['name' => $admin->name, 'email' => $admin->email, 'role' => 'clerk', 'is_active' => 1]);
+        $this->assertTrue($admin->fresh()->isAdmin());
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/')->assertRedirect('/login');

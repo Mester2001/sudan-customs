@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // خلف وكيل Vercel/أي استضافة: الثقة بترويسات البروتوكول حتى تُولَّد الروابط بـ https
         $middleware->trustProxies(at: '*');
+        $middleware->alias(['active' => \App\Http\Middleware\EnsureUserIsActive::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

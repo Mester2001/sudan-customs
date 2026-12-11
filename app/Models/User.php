@@ -17,6 +17,19 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLES = ['admin' => 'مدير', 'clerk' => 'مدخل بيانات'];
+
+    // role و is_active ليسا ضمن Fillable عمداً: لا يحددهما إلا المدير عبر forceFill
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLES[$this->role] ?? $this->role;
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -27,6 +40,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 }

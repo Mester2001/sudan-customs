@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $admin = User::create(['name' => 'مدير النظام', 'email' => 'admin@customs.test', 'password' => Hash::make(env('ADMIN_PASSWORD', 'password'))]);
+        $admin->forceFill(['role' => 'admin', 'is_active' => true])->save();
 
         $codes = collect([
             ['1001.99', 'قمح', 'طن', 0, 0, 0],

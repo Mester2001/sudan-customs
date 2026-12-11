@@ -22,8 +22,12 @@
     <a href="{{ route('hs-codes.index') }}" class="{{ str_starts_with($r, 'hs-codes') ? 'on' : '' }}">التعريفة الجمركية</a>
     <a href="{{ route('importers.index') }}" class="{{ str_starts_with($r, 'importers') ? 'on' : '' }}">المستوردون</a>
     <a href="{{ route('brokers.index') }}" class="{{ str_starts_with($r, 'brokers') ? 'on' : '' }}">المخلّصون</a>
+    @can('admin')
+      @php($pendingUsers = \App\Models\User::where('is_active', false)->count())
+      <a href="{{ route('users.index') }}" class="{{ str_starts_with($r, 'users') ? 'on' : '' }}">المستخدمون @if($pendingUsers)<span class="badge st-rejected">{{ $pendingUsers }}</span>@endif</a>
+    @endcan
     <form method="post" action="{{ route('logout') }}">@csrf
-      <div class="user">{{ auth()->user()->name }}</div>
+      <div class="user">{{ auth()->user()->name }} <span class="muted">· {{ auth()->user()->roleLabel() }}</span></div>
       <button class="btn sm" style="margin:8px 12px">تسجيل الخروج</button>
     </form>
   </aside>

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // صلاحيات المدير: اعتماد التقدير، الرفض، الإفراج، تسجيل الدفعات، التعريفة، المستخدمون
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
+
         // الاستضافة تنهي HTTPS أمام التطبيق وتمرّر HTTP عادياً، فنفرض https في الروابط
         // حتى لا يحظر المتصفح ملفات التصميم (محتوى مختلط)
         if ($this->app->environment('production') && str_starts_with((string) config('app.url'), 'https://')) {

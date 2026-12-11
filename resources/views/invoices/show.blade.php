@@ -72,7 +72,7 @@
   @endif
 </div>
 
-@if(in_array($inv->status, ['unpaid', 'partial']))
+@if(in_array($inv->status, ['unpaid', 'partial']) && auth()->user()->can('admin'))
 <div class="card noprint" style="max-width:860px;margin-inline:auto">
   <h2>تسجيل دفعة</h2>
   <form method="post" action="{{ route('invoices.payments.store', $inv) }}" class="grid g3">@csrf

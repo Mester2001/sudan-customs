@@ -13,13 +13,16 @@
       <a class="btn" href="{{ route('declarations.edit', $d) }}">تعديل</a>
       <form method="post" action="{{ route('declarations.submit', $d) }}">@csrf<button class="btn p">تقديم للمراجعة</button></form>
       <form method="post" action="{{ route('declarations.destroy', $d) }}" onsubmit="return confirm('حذف المسودة نهائياً؟')">@csrf @method('DELETE')<button class="btn d">حذف</button></form>
-    @elseif($d->status === 'submitted')
+    @can('admin')
+    @if($d->status === 'submitted')
       <form method="post" action="{{ route('declarations.assess', $d) }}">@csrf<button class="btn p">اعتماد التقدير وتثبيت الرسوم</button></form>
       <form method="post" action="{{ route('declarations.return', $d) }}">@csrf<button class="btn">إعادة للمسودة</button></form>
     @elseif($d->status === 'paid')
       <form method="post" action="{{ route('declarations.release', $d) }}">@csrf<button class="btn p">إفراج عن البضاعة</button></form>
     @elseif($d->status === 'rejected')
       <form method="post" action="{{ route('declarations.return', $d) }}">@csrf<button class="btn">إعادة للمسودة للتصحيح</button></form>
+    @endif
+    @endcan
     @endif
   </div>
 </div>
@@ -87,6 +90,7 @@
 </div>
 
 <div class="grid g2">
+  @can('admin')
   @if($d->status === 'assessed')
   @if($d->payments->isEmpty())
   <div class="card noprint">
@@ -107,6 +111,7 @@
     </form>
   </div>
   @endif
+  @endcan
 
   @if($d->payments->isNotEmpty())
   <div class="card">
